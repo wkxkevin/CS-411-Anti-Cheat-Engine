@@ -60,7 +60,7 @@ size_t match_score(char *str1, size_t str1_len, char *str2, size_t str2_len) {
     prev_line[i] = i * GAMMA;
   }
 
-  for (size_t i = 0; i < str2_len + 1; i++) {
+  for (size_t i = 1; i < str2_len + 1; i++) {
     curr_line[0] = 0;
     for (size_t j = 1; j < str1_len + 1; j++) {
       size_t v_gap = curr_line[j - 1] + GAMMA;
@@ -121,14 +121,18 @@ int main(int argc, char *argv[]) {
 
   vector<string> questions = {
       /* fill with questions needed */
-      "FA26-HW1/fa26-hw1-sql-q1",  "FA26-HW1/fa26-hw1-sql-q2",
-      "FA26-HW1/fa26-hw1-sql-q3",  "FA26-HW1/fa26-hw1-sql-q4",
-      "FA26-HW1/fa26-hw1-sql-q5",  "FA26-HW1/fa26-hw1-sql-q6",
-      "FA26-HW1/fa26-hw1-sql-q7",  "FA26-HW1/fa26-hw1-sql-q8",
-      "FA26-HW1/fa26-hw1-sql-q9",  "FA26-HW1/fa26-hw1-sql-q10",
-      "FA26-HW1/fa26-hw1-sql-q11", "FA26-HW1/fa26-hw1-sql-q12",
-      "FA26-HW1/fa26-hw1-sql-q13", "FA26-HW1/fa26-hw1-sql-q14",
-      "FA26-HW1/fa26-hw1-sql-q15"};
+      "FA26-HW4/mongodb-q1",
+      "FA26-HW4/mongodb-q2",
+      "FA26-HW4/mongodb-q3",
+      "FA26-HW4/mongodb-q4",
+      "FA26-HW4/mongodb-q5",
+      "FA26-HW4/mongodb-q6",
+      "FA26-HW4/neo4j-q7",
+      "FA26-HW4/neo4j-q8",
+      "FA26-HW4/neo4j-q9",
+      "FA26-HW4/neo4j-q10",
+      "FA26-HW4/neo4j-q11",
+      "FA26-HW4/neo4j-q12"};
 
   // map questions to its indices
   unordered_map<string, size_t> question_order;
@@ -249,6 +253,14 @@ int main(int argc, char *argv[]) {
     }
   }
   sort(response_files.begin(), response_files.end());
+
+  // Create a histogram for python to visualize
+  ofstream distribution("distribution.txt");
+  if (!distribution) {
+    cerr << "[ERROR] Failed to Create distribution.txt" << endl;
+    return -1;
+  }
+
 
   // Range through each question, and perform tasks accordingly
   for (size_t ques_idx = 0; ques_idx < questions.size(); ques_idx++) {
@@ -373,6 +385,19 @@ int main(int argc, char *argv[]) {
     floor_stdev = root - 1;
     cout << "Standard Deviation: " << floor_stdev << endl;
     cout << "Max: " << max_score << endl;
+
+    // Histogram of pairwise match scores (0-100) for this question
+    vector<size_t> histogram(101, 0);
+    for (size_t i = 0; i < len; i++) {
+      for (size_t j = i + 1; j < len; j++) {
+        histogram[min<size_t>(curr_question_match_scores[i][j], 100)]++;
+      }
+    }
+    distribution << questions[ques_idx] << "\n";
+    for (size_t s = 0; s <= 100; s++) {
+      distribution << s << ": " << histogram[s] << "\n";
+    }
+    distribution << "\n";
 
     size_t threshold = match_score_mean + (size_t)(THRES_MULT * floor_stdev);
     threshold = threshold > 90 ? threshold : 90;
