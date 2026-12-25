@@ -27,9 +27,7 @@ struct Row {
 const size_t ALPHA = 1;       // match score
 const size_t BETA = 0;        // mismatch score
 const size_t GAMMA = 0;       // gap score
-const size_t NUM_THREADS = 4; // number of threads
-const double THRES_MULT =
-    3; // number of standard deviations above the average to place threshold
+const size_t NUM_THREADS = 8; // number of threads
 
 size_t num_comp = 0; // global to keep track of number computed
 
@@ -116,11 +114,29 @@ int main(int argc, char *argv[]) {
   double total_duration = 0.0;
   double curr_dur = 0.0; // temporary storage for total
 
+  string SAVE_FOLDER = string("HW") + argv[2] + (argv[2][strlen(argv[2]) - 1] == '/' ? "" : "/");
+  fs::create_directory(SAVE_FOLDER);
+
   // Section 1: Read student questions times and find suspicious ones
   CSVReader reader(argv[1]);
 
   vector<string> questions = {
       /* fill with questions needed */
+      "FA26-HW1/fa26-hw1-sql-q1",
+      "FA26-HW1/fa26-hw1-sql-q2",
+      "FA26-HW1/fa26-hw1-sql-q3",
+      "FA26-HW1/fa26-hw1-sql-q4",
+      "FA26-HW1/fa26-hw1-sql-q5",
+      "FA26-HW1/fa26-hw1-sql-q6",
+      "FA26-HW1/fa26-hw1-sql-q7",
+      "FA26-HW1/fa26-hw1-sql-q8",
+      "FA26-HW1/fa26-hw1-sql-q9",
+      "FA26-HW1/fa26-hw1-sql-q10",
+      "FA26-HW1/fa26-hw1-sql-q11",
+      "FA26-HW1/fa26-hw1-sql-q12",
+      "FA26-HW1/fa26-hw1-sql-q13",
+      "FA26-HW1/fa26-hw1-sql-q14",
+      "FA26-HW1/fa26-hw1-sql-q15",
       "FA26-HW4/mongodb-q1",
       "FA26-HW4/mongodb-q2",
       "FA26-HW4/mongodb-q3",
@@ -132,7 +148,8 @@ int main(int argc, char *argv[]) {
       "FA26-HW4/neo4j-q9",
       "FA26-HW4/neo4j-q10",
       "FA26-HW4/neo4j-q11",
-      "FA26-HW4/neo4j-q12"};
+      "FA26-HW4/neo4j-q12"
+  };
 
   // map questions to its indices
   unordered_map<string, size_t> question_order;
@@ -187,7 +204,7 @@ int main(int argc, char *argv[]) {
            return question_order[a.Question] < question_order[b.Question];
          });
 
-    ofstream odd_times("weird_times.txt");
+    ofstream odd_times(SAVE_FOLDER+"weird_times.txt");
     if (!odd_times) {
       cerr << "[ERROR] Failed to Create File for Suspicious Times" << endl;
       return -1;
@@ -255,12 +272,14 @@ int main(int argc, char *argv[]) {
   sort(response_files.begin(), response_files.end());
 
   // Create a histogram for python to visualize
-  ofstream distribution("distribution.txt");
+  ofstream distribution(SAVE_FOLDER+"distribution.txt");
   if (!distribution) {
     cerr << "[ERROR] Failed to Create distribution.txt" << endl;
     return -1;
   }
 
+  // Flagged threshold for each question
+  size_t THRESHOLDS[27] = {99,99,99,99,99,99,88,99,99,99,99,99,99,85,99,85,88,86,94,99,99,99,97,99,99,90,99};
 
   // Range through each question, and perform tasks accordingly
   for (size_t ques_idx = 0; ques_idx < questions.size(); ques_idx++) {
@@ -399,12 +418,12 @@ int main(int argc, char *argv[]) {
     }
     distribution << "\n";
 
-    size_t threshold = match_score_mean + (size_t)(THRES_MULT * floor_stdev);
-    threshold = threshold > 90 ? threshold : 90;
+
     // Go through all scores and compute highest matching student pairs and
     // record how often a student's answer was flagged
     unordered_map<string, size_t> net_id_freq_map;
     unordered_map<string, size_t> score_map;
+    size_t threshold = THRESHOLDS[ques_idx];
     for (size_t i = 0; i < len; i++) {
       for (size_t j = i + 1; j < len; j++) {
         size_t score = curr_question_match_scores[i][j];
@@ -437,7 +456,7 @@ int main(int argc, char *argv[]) {
     } else {
       safe_name = qname;
     }
-    std::ofstream high_match(safe_name + "_high_matches.txt");
+    std::ofstream high_match(SAVE_FOLDER+safe_name + "_high_matches.txt");
     if (!high_match) {
       cerr << "[ERROR] Failed to Create Match Table File" << endl;
       goto cleanup;

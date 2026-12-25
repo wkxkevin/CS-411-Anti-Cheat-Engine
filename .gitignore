@@ -4,3 +4,4 @@ temp.py
 *.log
 *.csv
 .DS_Store
+*.zip
